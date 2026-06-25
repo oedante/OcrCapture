@@ -1,0 +1,130 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>      <!-- для значка в трее (NotifyIcon) -->
+    <RootNamespace>OcrCapture</RootNamespace>
+    <AssemblyName>OcrCapture</AssemblyName>
+
+    <!-- Self-contained сборка под Windows x64: ничего ставить на ПК не нужно -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PlatformTarget>x64</PlatformTarget>
+
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>   <!-- используем свой Properties\AssemblyInfo.cs -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- ВАЖНО: триммингом НЕ пользуемся — в коде есть рефлексия/COM (ярлык автозагрузки) -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <ApplicationIcon>ico\main.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Современный ONNX Runtime: понимает любые свежие модели (IR 10+), правки IR больше не нужны -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.27.0" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.27.0" />
+    <PackageReference Include="Microsoft.Win32.SystemEvents" Version="10.0.9" />
+    <PackageReference Include="System.Memory" Version="4.6.3" />
+    <PackageReference Include="System.Numerics.Tensors" Version="10.0.9" />
+    <PackageReference Include="System.Reflection.Emit" Version="4.7.0" />
+    <!-- Tesseract 5.x — поддерживает .NET 8, нативные библиотеки win-x64 ставятся автоматически -->
+    <PackageReference Include="Tesseract" Version="5.2.0" />
+    <!-- System.Drawing на .NET 8 вынесен в отдельный пакет (только Windows) -->
+    <PackageReference Include="System.Drawing.Common" Version="10.0.9" />
+    <PackageReference Include="ZXing.Net" Version="0.16.11" />
+    <PackageReference Include="ZXing.Net.Bindings.Windows.Compatibility" Version="0.16.14" />
+    <!-- Чтение штрих-кодов и QR (ZXing.Net). Этот пакет работает с System.Drawing.Bitmap
+         и тянет ZXing.Net как зависимость. Если при restore версия не найдётся —
+         поставьте актуальную: пространство имён ZXing.Windows.Compatibility должно сохраниться. -->
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Модели Tesseract и нейромодели PaddleOCR копируются рядом с exe -->
+    <None Update="tessdata\**">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="onnxmodels\**">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <!-- Локальный рантайм Visual C++ (если положить DLL в папку vcruntime — см.
+         vcruntime\КАК_ДОБАВИТЬ.txt). Копируются ПЛОСКО, рядом с exe, чтобы
+         onnxruntime.dll / Tesseract грузили их локально без установки редиста.
+         Если папка пустая — правило просто ничего не делает. -->
+    <None Include="vcruntime\*.dll">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>%(Filename)%(Extension)</Link>
+      <Visible>false</Visible>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="ico\main.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="Properties\Resources.Designer.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Resources.resx</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Update="Properties\Resources.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="ico\main.ico">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="ico\main.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="msvcp140.dll">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="onnxmodels\Det.onnx">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="onnxmodels\EN_det.onnx">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="onnxmodels\EN_dict.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="onnxmodels\EN_rec.onnx">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="onnxmodels\PP-OCRv6_medium_rec.onnx">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="onnxmodels\RU_dict.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="onnxmodels\RU_rec.onnx">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="README.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="tessdata\eng.traineddata">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="tessdata\rus.traineddata">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="vcruntime140.dll">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="vcruntime140_1.dll">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

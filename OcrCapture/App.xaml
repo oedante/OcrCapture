@@ -1,0 +1,13 @@
+<Application x:Class="OcrCapture.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Startup="OnStartup"
+             ShutdownMode="OnExplicitShutdown">
+    <!--
+        ShutdownMode="OnExplicitShutdown":
+        приложение НЕ завершается при закрытии окна — оно продолжает жить в трее.
+        Реальный выход выполняется только командой «Выход» из меню значка в трее.
+    -->
+    <Application.Resources>
+    </Application.Resources>
+</Application>

@@ -1,0 +1,345 @@
+<Window x:Class="OcrCapture.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="OCR Capture — локальное распознавание текста"
+        Width="820" Height="600" MinWidth="180" MinHeight="520"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource WindowBg}"
+        FontFamily="Segoe UI" FontSize="12">
+
+    <Window.Resources>
+        <!-- ====== Единый стиль ПАО НОВАТЭК (синий/серый/белый), цвета берутся из темы ====== -->
+
+        <Style x:Key="Muted" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource MutedFg}"/>
+        </Style>
+
+        <Style x:Key="GroupTitle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Accent2}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Margin" Value="2,0,0,6"/>
+        </Style>
+
+        <!-- Кнопки: плоские, фирменный синий, компактные -->
+        <Style TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource AccentFg}"/>
+            <Setter Property="Background" Value="{DynamicResource Accent}"/>
+            <Setter Property="Padding" Value="9,4"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                CornerRadius="5" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource AccentHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Иконочные кнопки (Segoe MDL2 Assets) с подсказкой -->
+        <Style x:Key="IconBtn" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Width" Value="40"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+
+        <!-- Чекбоксы как кнопки-переключатели (компактные) -->
+        <Style TargetType="CheckBox" >
+            <Setter Property="Foreground" Value="{DynamicResource ToggleOffFg}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,2"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="bd" Background="{DynamicResource ToggleOffBg}"
+                                BorderBrush="{DynamicResource BorderClr}" BorderThickness="1"
+                                CornerRadius="5" Padding="8,3">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource ToggleOnBg}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource ToggleOnFg}"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ComboBox">
+            <Setter Property="Foreground" Value="{DynamicResource TextFg}"/>
+            <Setter Property="Background" Value="{DynamicResource InputBg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderClr}"/>
+            <Setter Property="Padding" Value="6,3"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="5"/>
+                            <ToggleButton Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="Transparent"/>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter Margin="{TemplateBinding Padding}" Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                            <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,9,0"
+                                  Data="M0,0 L4,4 L8,0 Z" Fill="{DynamicResource MutedFg}"/>
+                            <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
+                                <Border Background="{DynamicResource InputBg}" BorderBrush="{DynamicResource BorderClr}"
+                                        BorderThickness="1" CornerRadius="4"
+                                        MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                                        MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                    <ScrollViewer>
+                                        <ItemsPresenter/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Background" Value="{DynamicResource InputBg}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextFg}"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="ib" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="ib" Property="Background" Value="{DynamicResource Accent}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource AccentFg}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="TextBox">
+            <Setter Property="Foreground" Value="{DynamicResource TextFg}"/>
+            <Setter Property="Background" Value="{DynamicResource InputBg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderClr}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="5,3"/>
+        </Style>
+
+        <Style TargetType="GroupBox">
+            <Setter Property="Foreground" Value="{DynamicResource TextFg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderClr}"/>
+            <Setter Property="Background" Value="{DynamicResource PanelBg}"/>
+            <Setter Property="Padding" Value="10"/>
+        </Style>
+
+        <Style TargetType="ProgressBar">
+            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+            <Setter Property="Background" Value="{DynamicResource ToggleOffBg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderClr}"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="14" TextElement.Foreground="{DynamicResource TextFg}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <!-- 0: действия + тема -->
+            <RowDefinition Height="Auto"/>
+            <!-- 1: прогресс -->
+            <RowDefinition Height="Auto"/>
+            <!-- 2: настройки -->
+            <RowDefinition Height="Auto"/>
+            <!-- 3: сведения об области -->
+            <RowDefinition Height="*"/>
+            <!-- 4: результат -->
+            <RowDefinition Height="Auto"/>
+            <!-- 5: статус -->
+        </Grid.RowDefinitions>
+
+        <!-- Действия + переключатель темы -->
+        <DockPanel Grid.Row="0">
+            <Button x:Name="ThemeBtn" DockPanel.Dock="Right" Style="{StaticResource IconBtn}"
+                    Content="&#xE706;" ToolTip="Сменить тему (светлая/тёмная)" Margin="6,0,0,8" Click="OnThemeToggleClick"/>
+            <Button x:Name="HelpBtn" DockPanel.Dock="Right" Style="{StaticResource IconBtn}"
+                    Content="&#xE897;" ToolTip="Справочник" Margin="6,0,0,8" Click="OnHelpClick"/>
+            <WrapPanel>
+                <Button x:Name="SelectBtn" Style="{StaticResource IconBtn}" Content="&#xE123;"
+                        ToolTip="Выделить область экрана" Margin="0,0,8,8" Click="OnSelectRegionClick"/>
+                <Button x:Name="RecognizeBtn" Style="{StaticResource IconBtn}" Content="&#xE721;"
+                        ToolTip="Распознать выделенную область" Margin="0,0,8,8" Click="OnRecognizeSavedClick"/>
+                <Button x:Name="FromFileBtn" Style="{StaticResource IconBtn}" Content="&#xE8E5;"
+                        ToolTip="Распознать из файла" Margin="0,0,8,8" Click="OnFromFileClick"/>
+                <Button x:Name="FromClipBtn" Style="{StaticResource IconBtn}" Content="&#xE77F;"
+                        ToolTip="Распознать из буфера (картинка)" Margin="0,0,8,8" Click="OnFromClipboardClick"/>
+                <Button x:Name="PreviewBtn" Style="{StaticResource IconBtn}" Content="&#xE890;"
+                        ToolTip="Предобработка — что «видит» OCR" Margin="0,0,8,8" Click="OnPreviewClick"/>
+                <Button x:Name="HistoryBtn" Style="{StaticResource IconBtn}" Content="&#xE81C;"
+                        ToolTip="История сеанса" Margin="0,0,8,8" Click="OnHistoryClick"/>
+                <Button x:Name="CancelBtn" Style="{StaticResource IconBtn}" Content="&#xE711;"
+                        ToolTip="Отмена" Visibility="Collapsed" Margin="0,0,8,8" Click="OnCancelClick"/>
+            </WrapPanel>
+        </DockPanel>
+
+        <ProgressBar x:Name="Progress" Grid.Row="1" Height="4" IsIndeterminate="True"
+                     Visibility="Collapsed" Margin="0,0,0,6"/>
+
+        <!-- Настройки: функциональные блоки -->
+        <WrapPanel Grid.Row="2" Margin="0,2,0,0">
+            <GroupBox Margin="0,0,10,8">
+                <GroupBox.Header>
+                    <TextBlock Style="{StaticResource GroupTitle}" Text="РАСПОЗНАВАНИЕ"/>
+                </GroupBox.Header>
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,2">
+                        <TextBlock Text="Способ:" Width="60" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="EngineBox" Width="210" SelectionChanged="OnEngineChanged"/>
+                    </StackPanel>
+
+                    <!-- Только для нейросети -->
+                    <StackPanel x:Name="NeuralRecPanel">
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,2">
+                            <TextBlock Text="Модель:" Width="60" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="NeuralLangBox" Width="172" SelectionChanged="OnNeuralLangChanged"/>
+                            <Button x:Name="AddModelBtn" Style="{StaticResource IconBtn}" Content="&#xE713;" Width="32" Height="32"
+                                    ToolTip="Модели распознавания: добавить / изменить / удалить" Margin="6,0,0,0" Click="OnAddModelClick"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Только для Tesseract -->
+                    <StackPanel x:Name="TessRecPanel">
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,2">
+                            <TextBlock Text="Язык:" Width="60" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="LangBox" Width="210" SelectionChanged="OnLangChanged"/>
+                        </StackPanel>
+                        
+                        <StackPanel Orientation="Horizontal" Margin="0,4">
+                            <TextBlock Text="Режим:" Width="60" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="PsmBox" Width="210" SelectionChanged="OnPsmChanged"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Влияет на оба движка -->
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0" Height="42">
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBlock Width="60" ToolTip="Увеличение рисунка" Text="Масштаб:" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="ScaleBox" Width="64" SelectionChanged="OnScaleChanged"/>
+                        </StackPanel>
+                        <CheckBox x:Name="AutoDeskewChk" Content="&#xEDAB;" ToolTip="Авто-выравнивание наклона (±30°)" FontFamily="Segoe MDL2 Assets"
+                                  Width="32" Height="32"  Margin="6,6,0,0" Checked="OnAutoDeskewChanged" Unchecked="OnAutoDeskewChanged"/>
+                        <CheckBox x:Name="AutoInvertChk" Content="&#xEF1F;" ToolTip="Авто-инверсия (светлый текст на тёмном)" FontFamily="Segoe MDL2 Assets"
+                                  Width="32" Height="32" Margin="4,6,0,0" Checked="OnAutoInvertChanged" Unchecked="OnAutoInvertChanged"/>
+                        <CheckBox x:Name="DenoiseChk" Content="&#xF620;" ToolTip="Шумоподавление (грязь/муар)" FontFamily="Segoe MDL2 Assets"
+                                  Width="32" Height="32" Margin="4,6,0,0" Checked="OnDenoiseChanged" Unchecked="OnDenoiseChanged"/>
+                        <CheckBox x:Name="ContrastChk" Content="&#xF4AA;" ToolTip="Растяжение контраста" FontFamily="Segoe MDL2 Assets"
+                                  Width="32" Height="32" Margin="4,6,0,0" Checked="OnContrastChanged" Unchecked="OnContrastChanged"/>
+                    </StackPanel>
+                </StackPanel>
+            </GroupBox>
+
+            <GroupBox Margin="0,0,0,8">
+                <GroupBox.Header>
+                    <TextBlock Style="{StaticResource GroupTitle}" Text="ПОВЕДЕНИЕ"/>
+                </GroupBox.Header>
+                
+                <StackPanel>
+                    <StackPanel x:Name="ImageGroup1" Orientation="Horizontal" Margin="0,0">
+                        <TextBlock Text="Поворот:" Width="90" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="RotateBox" Width="158" SelectionChanged="OnRotateChanged"/>
+                        <CheckBox x:Name="AutoOrientChk" Margin="6,0,0,0" Content="&#xE7AD;" FontFamily="Segoe MDL2 Assets" Width="32" Height="32" ToolTip="Авто-ориентация (медленнее)" 
+                                    Checked="OnAutoOrientChanged" Unchecked="OnAutoOrientChanged"/>
+                    </StackPanel>
+                    <StackPanel x:Name="ImageGroup2" Orientation="Horizontal" Margin="0,4">
+                        <TextBlock Text="Бинаризация:" Width="90" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="BinarizeBox" Width="200" SelectionChanged="OnBinarizeModeChanged"/>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0">
+                        <CheckBox x:Name="BarcodeChk" Content="&#xED14;" ToolTip="Искать штрих-коды и QR (медленнее)" FontFamily="Segoe MDL2 Assets" Width="32" Height="32"  Margin="0,0,0,0"
+                              Checked="OnBarcodeChanged" Unchecked="OnBarcodeChanged"/>
+                        <CheckBox x:Name="PostProcChk" Content="&#xE783;" ToolTip="Исправлять коды (O→0, I→1) и пробелы" FontFamily="Segoe MDL2 Assets" Width="32" Height="32"  Margin="6,0,0,0"
+                              Checked="OnPostProcChanged" Unchecked="OnPostProcChanged"/>
+                        <CheckBox x:Name="AutoUpscaleChk" Content="&#xE8E9;" ToolTip="Авто-увеличение мелкого текста" FontFamily="Segoe MDL2 Assets" Width="32" Height="32"  Margin="6,0,0,0"
+                              Checked="OnAutoUpscaleChanged" Unchecked="OnAutoUpscaleChanged"/>
+                        <CheckBox x:Name="RestrictCharsChk" Content="&#xF78C;" ToolTip="Только латиница, кириллица, цифры и знаки" FontFamily="Segoe MDL2 Assets" Width="32" Height="32"  Margin="6,0,0,0"
+                              Checked="OnRestrictCharsChanged" Unchecked="OnRestrictCharsChanged"/>
+                        <CheckBox x:Name="AutoCopyChk" Content="&#xE8C8;" ToolTip="Копировать в буфер автоматически" FontFamily="Segoe MDL2 Assets" Width="32" Height="32"  Margin="6,0,0,0"
+                              Checked="OnAutoCopyChanged" Unchecked="OnAutoCopyChanged"/>
+                        <CheckBox x:Name="MinTrayChk" Content="&#xEE47;" ToolTip="Сворачивать в трей при минимизации" FontFamily="Segoe MDL2 Assets" Width="32" Height="32"  Margin="6,0,0,0"
+                              Checked="OnMinimizeToTrayChanged" Unchecked="OnMinimizeToTrayChanged"/>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                        <CheckBox x:Name="HotkeySelChk" Content="&#xEDA7;" ToolTip="Хоткей выбрать область" FontFamily="Segoe MDL2 Assets" FontSize="21" Margin="0,0,6,0" Height="32" Width="32"
+                                  Checked="OnHotkeyModeChanged" Unchecked="OnHotkeyModeChanged"/>
+                        <TextBox x:Name="HotkeyBox" Width="110"  IsReadOnly="True" VerticalContentAlignment="Center" PreviewKeyDown="OnHotkeyKeyDown"/>
+                        <Button x:Name="HotkeyBtn" Content="&#xE75F;" FontFamily="Segoe MDL2 Assets" Padding="9,4" Margin="6,0,0,0" Click="OnHotkeyAssignClick" Width="32"/>
+                    </StackPanel>
+                </StackPanel>
+            </GroupBox>
+        </WrapPanel>
+
+        <!-- Сведения о сохранённой области -->
+        <TextBlock x:Name="RegionInfo" Grid.Row="3" Margin="2,8,0,6"
+                   Style="{StaticResource Muted}" Text="Область не задана"/>
+
+        <!-- Результат -->
+        <DockPanel Grid.Row="4">
+            <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                <Button Style="{StaticResource IconBtn}" Content="&#xE8C8;" ToolTip="Копировать текст" Margin="0,0,8,0" Click="OnCopyClick"/>
+                <Button Style="{StaticResource IconBtn}" Content="&#xE715;" ToolTip="Отправить на почту" Margin="0,0,8,0" Click="OnEmailClick"/>
+                <Button Style="{StaticResource IconBtn}" Content="&#xE74D;" Background="DarkRed" ToolTip="Очистить область" Margin="0,0,8,0" Click="OnClearClick"/>
+                <CheckBox x:Name="AppendChk" Content="Не удалять предыдущий результат" VerticalAlignment="Center" Height="32"/>
+                <TextBlock x:Name="ConfidenceText" Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource Muted}"/>
+            </DockPanel>
+            <Border BorderBrush="{DynamicResource BorderClr}" BorderThickness="1" CornerRadius="5">
+                <TextBox x:Name="ResultBox" AcceptsReturn="True" TextWrapping="Wrap" BorderThickness="0"
+                         VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="13" Padding="8"/>
+            </Border>
+        </DockPanel>
+
+        <!-- Статус -->
+        <TextBlock x:Name="StatusText" Grid.Row="5" Margin="2,8,0,0" Style="{StaticResource Muted}"
+                   Text="Готово. Минимизация/крестик прячут программу в трей."/>
+    </Grid>
+</Window>
